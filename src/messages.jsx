@@ -1,6 +1,6 @@
 import './App.css';
 import { Box, Input } from '@mantine/core';
-import { IconSearch, IconQuestionMark } from '@tabler/icons';
+import { IconSearch, IconQuestionMark } from '@tabler/icons-react';
 import MessageBox from './messageBox';
 import MessageIn from './messageIn';
 import { useState } from 'react';
@@ -45,12 +45,12 @@ function Messages(props) {
                 {!curPerson ? (<div>
                     <Box className='searchBar'>
                         <Input
-                            icon={<IconSearch />}
+                            leftSection={<IconSearch />}
                             placeholder="Search"
                             onChange={(e) => {
                                 setSearch(e.target.value);
                             }}
-                            sx={{ width: '100%' }}
+                            style={{ width: '100%' }}
                         />
                         <div className='iconWrapperSmall' onClick={() => setModalOpened(true)}>
                             <IconQuestionMark size={50} color="#1a1b1e" />

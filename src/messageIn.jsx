@@ -1,6 +1,6 @@
 import './App.css';
 import { Text, Box, Tooltip} from '@mantine/core';
-import { IconChevronLeft, IconInfoCircle, IconHeart, IconThumbUp, IconThumbDown, IconMoodCrazyHappy, IconUserExclamation} from '@tabler/icons';
+import { IconChevronLeft, IconInfoCircle, IconHeart, IconThumbUp, IconThumbDown, IconMoodCrazyHappy, IconUserExclamation} from '@tabler/icons-react';
 import AvatarCustom from './avatar';
 
 function MessageIn(props) {
@@ -99,15 +99,15 @@ function MessageIn(props) {
                     if (message.sender && message.sender.toLowerCase().includes('self')) {
                         return (
                             <div key={i} className='myMessageContainer'>
-                                {showDate ? <Box className='dateText'><Text>{convertDateString(message.date)}</Text></Box> : null}
+                                {showDate ? <Box className='dateText'><Text inherit>{convertDateString(message.date)}</Text></Box> : null}
                                 <Box className='myTextLast'>
                                     <Text>{message.content}</Text>
                                 </Box>
-                                {showReaction === 'love' ? <Tooltip  events= {{touch: true, focus: true}} label='Love' position = 'right  '><Box className='myReaction'><IconHeart size={12} fill={'red'} color={'red'} /></Box></Tooltip> : null}
-                                {showReaction === 'like' ? <Tooltip  events= {{touch: true, focus: true}} label='Like' position='right'><Box className='myReaction'><IconThumbUp size={12} fill={'yellow'} color={'yellow'} /></Box></Tooltip> : null}
-                                {showReaction === 'laugh' ? <Tooltip  events= {{touch: true, focus: true}} label='Laugh' position='right'><Box className='myReaction'><IconMoodCrazyHappy size={12} color={'white'} /></Box></Tooltip> : null}
-                                {showReaction === 'emphasize' ? <Tooltip  events= {{touch: true, focus: true}} label='Emphasize' position='right'><Box className='myReaction'><IconUserExclamation size={12} color={'white'} /></Box></Tooltip> : null}
-                                {showReaction === 'dislike' ? <Tooltip  events= {{touch: true, focus: true}} label='Dislike' position='right'><Box className='myReaction'><IconThumbDown size={12} fill={'yellow'} color={'yellow'} /></Box></Tooltip> : null}
+                                {showReaction === 'love' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Love' position='right'><Box className='myReaction'><IconHeart size={12} fill={'red'} color={'red'} /></Box></Tooltip> : null}
+                                {showReaction === 'like' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Like' position='right'><Box className='myReaction'><IconThumbUp size={12} fill={'yellow'} color={'yellow'} /></Box></Tooltip> : null}
+                                {showReaction === 'laugh' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Laugh' position='right'><Box className='myReaction'><IconMoodCrazyHappy size={12} color={'white'} /></Box></Tooltip> : null}
+                                {showReaction === 'emphasize' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Emphasize' position='right'><Box className='myReaction'><IconUserExclamation size={12} color={'white'} /></Box></Tooltip> : null}
+                                {showReaction === 'dislike' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Dislike' position='right'><Box className='myReaction'><IconThumbDown size={12} fill={'yellow'} color={'yellow'} /></Box></Tooltip> : null}
                             </div>
                         )
                     } else {
@@ -118,16 +118,16 @@ function MessageIn(props) {
                         curPerson = message.sender;
                         return (
                             <div key={i}>
-                                {showDate ? <Box className='dateText'><Text>{convertDateString(message.date)}</Text></Box> : null}
+                                {showDate ? <Box className='dateText'><Text inherit>{convertDateString(message.date)}</Text></Box> : null}
                                 {(group && (showDate || showName)) && <div className='messageSender'>{message.sender}</div>}
                                 <Box className='otherTextLast'>
                                     <Text>{message.content}</Text>
                                 </Box>
-                                {showReaction === 'love' ? <Tooltip  events= {{touch: true, focus: true}} label='Love' position='left'><Box className='otherReaction'><IconHeart size={12} fill={'red'} color={'red'} /></Box></Tooltip> : null}
-                                {showReaction === 'like' ? <Tooltip  events= {{touch: true, focus: true}} label='Like' position='left'><Box className='otherReaction'><IconThumbUp size={12} fill={'yellow'} color={'yellow'} /></Box></Tooltip> : null}
-                                {showReaction === 'laugh' ? <Tooltip  events= {{touch: true, focus: true}} label='Laugh' position='left'><Box className='otherReaction'><IconMoodCrazyHappy size={12} color={'white'} /></Box></Tooltip> : null}
-                                {showReaction === 'emphasize' ? <Tooltip  events= {{touch: true, focus: true}} label='Emphasize' position='left'><Box className='otherReaction'><IconUserExclamation size={12} color={'white'} /></Box></Tooltip> : null}
-                                {showReaction === 'dislike' ? <Tooltip  events= {{touch: true, focus: true}} label='Dislike' position='left'><Box className='otherReaction'><IconThumbDown size={12} fill={'yellow'} color={'yellow'} /></Box></Tooltip> : null}
+                                {showReaction === 'love' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Love' position='left'><Box className='otherReaction'><IconHeart size={12} fill={'red'} color={'red'} /></Box></Tooltip> : null}
+                                {showReaction === 'like' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Like' position='left'><Box className='otherReaction'><IconThumbUp size={12} fill={'yellow'} color={'yellow'} /></Box></Tooltip> : null}
+                                {showReaction === 'laugh' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Laugh' position='left'><Box className='otherReaction'><IconMoodCrazyHappy size={12} color={'white'} /></Box></Tooltip> : null}
+                                {showReaction === 'emphasize' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Emphasize' position='left'><Box className='otherReaction'><IconUserExclamation size={12} color={'white'} /></Box></Tooltip> : null}
+                                {showReaction === 'dislike' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Dislike' position='left'><Box className='otherReaction'><IconThumbDown size={12} fill={'yellow'} color={'yellow'} /></Box></Tooltip> : null}
                             </div>
                         )
                     }

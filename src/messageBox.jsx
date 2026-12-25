@@ -1,6 +1,6 @@
 import './App.css';
 import { Text, Box } from '@mantine/core';
-import { IconChevronRight } from '@tabler/icons';
+import { IconChevronRight } from '@tabler/icons-react';
 import AvatarCustom from './avatar';
 
 function MessageBox(props) {
