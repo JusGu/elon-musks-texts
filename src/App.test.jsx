@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitForElementToBeRemoved } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -104,6 +104,10 @@ test('browser Back returns to the list and Forward reopens the conversation', as
   window.history.forward();
   expect(await screen.findByRole('button', { name: 'Back to messages' })).toHaveFocus();
   expect(window.location.hash).toBe('#Larry%20Ellison');
+
+  await user.click(screen.getByRole('button', { name: 'Back to messages' }));
+  expect(screen.getByRole('button', { name: /Larry Ellison/ })).toHaveFocus();
+  await waitFor(() => expect(window.location.hash).toBe(''));
 });
 
 test.each([false, true])('respects reduced motion when navigating (reduce: %s)', async (reduced) => {
@@ -158,6 +162,18 @@ test('opens a conversation from an initial hash and clears it on in-app Back', a
   expect(screen.getByRole('button', { name: /Larry Ellison/ })).toBeInTheDocument();
   expect(window.location.hash).toBe('');
   expect(window.location.search).toBe('?view=archive');
+});
+
+test('Back from a deep-linked conversation focuses search before the first row', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '#Alex%20Stillings');
+  const { container } = renderApp();
+
+  await user.click(screen.getByRole('button', { name: 'Back to messages' }));
+
+  expect(screen.getByPlaceholderText('Search')).toHaveFocus();
+  await user.tab();
+  expect(rows(container)[0]).toHaveFocus();
 });
 
 test.each(['#Not%20a%20conversation', '#%ZZ', '#constructor'])(

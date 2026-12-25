@@ -22,13 +22,14 @@ function conversationFromHash() {
     }
 }
 
-const ConversationList = memo(function ConversationList({ setModalOpened, onOpen, rowRefs }) {
+const ConversationList = memo(function ConversationList({ setModalOpened, onOpen, rowRefs, searchInputRef }) {
     const [search, setSearch] = useState('');
 
     return (
         <>
             <Box className='searchBar'>
                 <Input
+                    ref={searchInputRef}
                     leftSection={<IconSearch />}
                     placeholder="Search"
                     value={search}
@@ -64,15 +65,16 @@ function Messages({ setModalOpened }) {
         return name ? { name, open: true } : null;
     });
     const backButtonRef = useRef(null);
+    const searchInputRef = useRef(null);
     const rowRefs = useRef(new Map());
     const lastOpenThread = useRef(null);
     const historyBackPending = useRef(false);
 
-    const navigate = useCallback((name) => {
+    const navigate = useCallback((name, returnToRow = false) => {
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         setThread((current) => {
             if (name) {
-                return current?.name === name && current.open ? current : { name, open: true };
+                return current?.name === name && current.open ? current : { name, open: true, returnToRow };
             }
             if (!current?.open) return current;
             return reduce ? null : { ...current, open: false };
@@ -82,7 +84,8 @@ function Messages({ setModalOpened }) {
     useEffect(() => {
         const onPopState = () => {
             historyBackPending.current = false;
-            navigate(conversationFromHash());
+            const name = conversationFromHash();
+            navigate(name, window.history.state?.conversation === name);
         };
         window.addEventListener('popstate', onPopState);
         return () => window.removeEventListener('popstate', onPopState);
@@ -90,10 +93,12 @@ function Messages({ setModalOpened }) {
 
     useLayoutEffect(() => {
         if (thread?.open) {
-            lastOpenThread.current = thread.name;
+            lastOpenThread.current = thread;
             backButtonRef.current.focus({ preventScroll: true });
         } else if (lastOpenThread.current) {
-            rowRefs.current.get(lastOpenThread.current)?.focus({ preventScroll: true });
+            const { name, returnToRow } = lastOpenThread.current;
+            const row = returnToRow ? rowRefs.current.get(name) : null;
+            (row ?? searchInputRef.current)?.focus({ preventScroll: true });
             lastOpenThread.current = null;
         }
     }, [thread]);
@@ -111,7 +116,7 @@ function Messages({ setModalOpened }) {
     const openConversation = useCallback((name) => {
         if (historyBackPending.current) return;
         window.history.pushState({ conversation: name }, '', '#' + encodeURIComponent(name));
-        navigate(name);
+        navigate(name, true);
     }, [navigate]);
 
     function closeConversation() {
@@ -127,7 +132,12 @@ function Messages({ setModalOpened }) {
     return (
         <Box className="messages" data-thread-open={thread?.open || undefined}>
             <div className="conversationList" inert={thread?.open} aria-hidden={thread?.open || undefined}>
-                <ConversationList setModalOpened={setModalOpened} onOpen={openConversation} rowRefs={rowRefs} />
+                <ConversationList
+                    setModalOpened={setModalOpened}
+                    onOpen={openConversation}
+                    rowRefs={rowRefs}
+                    searchInputRef={searchInputRef}
+                />
             </div>
             {thread && (
                 <div
