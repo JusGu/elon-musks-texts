@@ -40,7 +40,7 @@ function AvatarCustom(props) {
         <Tooltip.Group openDelay={300} closeDelay={100}>
             <Avatar.Group spacing="sm">
                 {truncatedParticipants.map((participant) => (
-                    <Tooltip events= {{touch: true, focus: true}} key={participant} label={participant}>
+                    <Tooltip events={{ hover: true, touch: true, focus: true }} key={participant} label={participant}>
 
                         <Avatar
                             radius={'xl'}
@@ -52,7 +52,7 @@ function AvatarCustom(props) {
                     </Tooltip>
                 ))}
                 {additional > 0 && (
-                    <Tooltip events= {{touch: true, focus: true}} label={(participants).slice(1).join(', ')}>
+                    <Tooltip events={{ hover: true, touch: true, focus: true }} label={(participants).slice(1).join(', ')}>
                         <Avatar
                             radius={'xl'}
                             style={{ width: '50px', height: '50px', border: 'none'}}

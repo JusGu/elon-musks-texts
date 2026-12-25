@@ -306,3 +306,10 @@ code {
   }
 }
 
+
+.aboutChevron[data-rotate]{
+  transform: rotate(90deg);
+}
+.aboutControl{
+  color: var(--mantine-color-dark-0);
+}
