@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitForElementToBeRemoved } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -72,18 +72,23 @@ test.each(['{Enter}', ' '])('opens a conversation with the keyboard (%j)', async
 test('restores the search, list scroll and selected row focus on Back', async () => {
   const user = userEvent.setup();
   const { container } = renderApp();
-  const panel = container.querySelector('.messages');
+  const panel = container.querySelector('.conversationList');
   await user.type(screen.getByPlaceholderText('Search'), 'Larry Ell');
   panel.scrollTop = 75;
 
-  await user.click(screen.getByRole('button', { name: /Larry Ellison/ }));
-  expect(panel.scrollTop).toBe(0);
+  const row = screen.getByRole('button', { name: /Larry Ellison/ });
+  await user.click(row);
+  expect(panel).toHaveAttribute('inert');
+  expect(screen.queryByRole('button', { name: /Larry Ellison/ })).not.toBeInTheDocument();
+  expect(panel.scrollTop).toBe(75);
   await user.click(screen.getByRole('button', { name: 'Back to messages' }));
 
   expect(await screen.findByPlaceholderText('Search')).toHaveValue('Larry Ell');
   expect(panel.scrollTop).toBe(75);
   expect(rows(container)).toHaveLength(1);
   expect(screen.getByRole('button', { name: /Larry Ellison/ })).toHaveFocus();
+  expect(screen.getByRole('button', { name: /Larry Ellison/ })).toBe(row);
+  expect(panel).not.toHaveAttribute('inert');
 });
 
 test('browser Back returns to the list and Forward reopens the conversation', async () => {
@@ -102,28 +107,44 @@ test('browser Back returns to the list and Forward reopens the conversation', as
 });
 
 test.each([false, true])('respects reduced motion when navigating (reduce: %s)', async (reduced) => {
-  const matchMedia = window.matchMedia;
-  window.matchMedia = (query) => query === '(prefers-reduced-motion: reduce)'
-    ? { ...matchMedia(query), matches: reduced }
-    : matchMedia(query);
-  const startViewTransition = vi.fn((update) => ({
-    finished: Promise.resolve().then(update),
-    skipTransition: vi.fn(),
+  const matchMedia = window.matchMedia.getMockImplementation();
+  window.matchMedia.mockImplementation((query) => ({
+    ...matchMedia(query),
+    matches: query === '(prefers-reduced-motion: reduce)' && reduced,
   }));
-  Object.defineProperty(document, 'startViewTransition', { configurable: true, value: startViewTransition });
+  const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
 
   try {
-    const user = userEvent.setup();
-    renderApp();
-    await user.click(screen.getByRole('button', { name: /Larry Ellison/ }));
-    await user.click(await screen.findByRole('button', { name: 'Back to messages' }));
-    expect(await screen.findByRole('button', { name: /Larry Ellison/ })).toHaveFocus();
+    const { container } = renderApp();
+    const row = screen.getByRole('button', { name: /Larry Ellison/ });
+    fireEvent.click(row);
+    const pane = container.querySelector('.conversationThread');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to messages' }));
 
-    expect(startViewTransition).toHaveBeenCalledTimes(reduced ? 0 : 2);
+    expect(back).toHaveBeenCalledOnce();
+    expect(row).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Back to messages' })).not.toBeInTheDocument();
+    if (reduced) {
+      expect(pane).not.toBeInTheDocument();
+    } else {
+      expect(pane).toHaveAttribute('inert');
+      const transitionEnd = new Event('transitionend', { bubbles: true });
+      Object.defineProperty(transitionEnd, 'propertyName', { value: 'transform' });
+      fireEvent(pane, transitionEnd);
+      expect(pane).not.toBeInTheDocument();
+    }
   } finally {
-    delete document.startViewTransition;
-    window.matchMedia = matchMedia;
+    back.mockRestore();
+    window.matchMedia.mockImplementation(matchMedia);
   }
+});
+
+test('unmounts the closing pane even if transitionend does not fire', async () => {
+  const { container } = renderApp();
+  fireEvent.click(screen.getByRole('button', { name: /Larry Ellison/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Back to messages' }));
+
+  await waitForElementToBeRemoved(container.querySelector('.conversationThread'));
 });
 
 test('opens a conversation from an initial hash and clears it on in-app Back', async () => {
@@ -131,7 +152,7 @@ test('opens a conversation from an initial hash and clears it on in-app Back', a
   window.history.replaceState(null, '', '?view=archive#Larry%20Ellison');
   renderApp();
 
-  expect(screen.getByText('Larry Ellison')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Back to messages' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Back to messages' }));
 
   expect(screen.getByRole('button', { name: /Larry Ellison/ })).toBeInTheDocument();

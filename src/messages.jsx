@@ -3,10 +3,15 @@ import { Box, Input } from '@mantine/core';
 import { IconSearch, IconQuestionMark } from '@tabler/icons-react';
 import MessageBox from './messageBox';
 import MessageIn from './messageIn';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { parseArchiveDate } from './archiveDate';
 import data from './output.json'
+
+const conversations = Object.entries(data).map(([name, conversation]) => ({
+    name,
+    ...conversation,
+    date: parseArchiveDate(conversation.last_message_date),
+})).sort((a, b) => (b.date?.timestamp ?? -Infinity) - (a.date?.timestamp ?? -Infinity));
 
 function conversationFromHash() {
     try {
@@ -17,149 +22,135 @@ function conversationFromHash() {
     }
 }
 
-function Messages(props) {
-    const {setModalOpened} = props;
-    const [conversation, setConversation] = useState(conversationFromHash);
+const ConversationList = memo(function ConversationList({ setModalOpened, onOpen, rowRefs }) {
     const [search, setSearch] = useState('');
-    const panelRef = useRef(null);
-    const listRef = useRef(null);
+
+    return (
+        <>
+            <Box className='searchBar'>
+                <Input
+                    leftSection={<IconSearch />}
+                    placeholder="Search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    style={{ width: '100%' }}
+                />
+                <div className='iconWrapperSmall' onClick={() => setModalOpened(true)}>
+                    <IconQuestionMark size={50} color="#1a1b1e" />
+                </div>
+            </Box>
+
+            {conversations.filter(({ name }) => name.toLowerCase().includes(search.toLowerCase())).map((person) => (
+                <MessageBox
+                    key={person.name}
+                    name={person.name}
+                    message={person.last_message}
+                    date={person.date?.day}
+                    participants={person.participants}
+                    onClick={() => onOpen(person.name)}
+                    buttonRef={(button) => {
+                        if (button) rowRefs.current.set(person.name, button);
+                        else rowRefs.current.delete(person.name);
+                    }}
+                />
+            ))}
+        </>
+    );
+});
+
+function Messages({ setModalOpened }) {
+    const [thread, setThread] = useState(() => {
+        const name = conversationFromHash();
+        return name ? { name, open: true } : null;
+    });
     const backButtonRef = useRef(null);
     const rowRefs = useRef(new Map());
-    const listPosition = useRef(null);
-    const activeTransition = useRef(null);
-
-    const selectConversation = useCallback((name) => {
-        if (name && listRef.current) {
-            listPosition.current = { name, scrollTop: panelRef.current.scrollTop };
-        }
-        setConversation(name);
-    }, []);
+    const lastOpenThread = useRef(null);
+    const historyBackPending = useRef(false);
 
     const navigate = useCallback((name) => {
-        activeTransition.current?.skipTransition();
-        activeTransition.current = null;
-        const root = document.documentElement;
-
-        if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-            (!name && listRef.current)) {
-            delete root.dataset.conversationTransition;
-            selectConversation(name);
-            return;
-        }
-
-        root.dataset.conversationTransition = name ? 'open' : 'back';
-        const transition = document.startViewTransition(() => {
-            if (activeTransition.current === transition) {
-                flushSync(() => selectConversation(name));
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setThread((current) => {
+            if (name) {
+                return current?.name === name && current.open ? current : { name, open: true };
             }
+            if (!current?.open) return current;
+            return reduce ? null : { ...current, open: false };
         });
-        activeTransition.current = transition;
-
-        const finish = () => {
-            if (activeTransition.current !== transition) return;
-            activeTransition.current = null;
-            delete root.dataset.conversationTransition;
-        };
-        transition.finished.then(finish, finish);
-    }, [selectConversation]);
+    }, []);
 
     useEffect(() => {
-        const onPopState = () => navigate(conversationFromHash());
-        window.addEventListener('popstate', onPopState);
-        return () => {
-            window.removeEventListener('popstate', onPopState);
-            activeTransition.current?.skipTransition();
-            activeTransition.current = null;
-            delete document.documentElement.dataset.conversationTransition;
+        const onPopState = () => {
+            historyBackPending.current = false;
+            navigate(conversationFromHash());
         };
+        window.addEventListener('popstate', onPopState);
+        return () => window.removeEventListener('popstate', onPopState);
     }, [navigate]);
 
     useLayoutEffect(() => {
-        if (conversation) {
-            panelRef.current.scrollTop = 0;
+        if (thread?.open) {
+            lastOpenThread.current = thread.name;
             backButtonRef.current.focus({ preventScroll: true });
-        } else if (listPosition.current) {
-            const { name, scrollTop } = listPosition.current;
-            listPosition.current = null;
-            panelRef.current.scrollTop = scrollTop;
-            rowRefs.current.get(name)?.focus({ preventScroll: true });
+        } else if (lastOpenThread.current) {
+            rowRefs.current.get(lastOpenThread.current)?.focus({ preventScroll: true });
+            lastOpenThread.current = null;
         }
-    }, [conversation]);
+    }, [thread]);
 
-    function openConversation(name) {
+    const finishClose = useCallback((closingThread) => {
+        setThread((current) => current === closingThread && !current.open ? null : current);
+    }, []);
+
+    useEffect(() => {
+        if (!thread || thread.open) return;
+        const timer = window.setTimeout(() => finishClose(thread), 280);
+        return () => window.clearTimeout(timer);
+    }, [thread, finishClose]);
+
+    const openConversation = useCallback((name) => {
+        if (historyBackPending.current) return;
         window.history.pushState({ conversation: name }, '', '#' + encodeURIComponent(name));
         navigate(name);
-    }
+    }, [navigate]);
 
     function closeConversation() {
-        if (window.history.state?.conversation === conversation) {
+        navigate(null);
+        if (window.history.state?.conversation === thread.name) {
+            historyBackPending.current = true;
             window.history.back();
         } else {
             window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
-            navigate(null);
         }
     }
 
-    let data_array = [];
-    for (let key in data) {
-        data_array.push({
-            name: key,
-            last_message: data[key]['last_message'],
-            last_message_date: parseArchiveDate(data[key]['last_message_date']),
-            participants: data[key]['participants'],
-        });
-    }
-    data_array.sort(function (a, b) {
-        return (b.last_message_date?.timestamp ?? -Infinity) - (a.last_message_date?.timestamp ?? -Infinity);
-    });
     return (
-        <div>
-            <Box
-                className="messages"
-                ref={panelRef}
-            >
-                {!conversation ? (<div ref={listRef}>
-                    <Box className='searchBar'>
-                        <Input
-                            leftSection={<IconSearch />}
-                            placeholder="Search"
-                            value={search}
-                            onChange={(e) => {
-                                setSearch(e.target.value);
-                            }}
-                            style={{ width: '100%' }}
-                        />
-                        <div className='iconWrapperSmall' onClick={() => setModalOpened(true)}>
-                            <IconQuestionMark size={50} color="#1a1b1e" />
-                        </div>
-                    </Box>
-
-                    {data_array.filter((person) => person.name.toLowerCase().includes(search.toLowerCase())).map((person) => (
-                        <MessageBox
-                            key={person.name}
-                            name={person.name}
-                            message={person.last_message}
-                            date={person.last_message_date?.day}
-                            participants={person.participants}
-                            onClick={() => openConversation(person.name)}
-                            buttonRef={(button) => {
-                                if (button) rowRefs.current.set(person.name, button);
-                                else rowRefs.current.delete(person.name);
-                            }}
-                        />
-                    ))}
-                </div>)
-                    : (
-                        <MessageIn
-                            name={conversation}
-                            participants={data[conversation].participants}
-                            messages={data[conversation].messages}
-                            onBack={closeConversation}
-                            backButtonRef={backButtonRef}
-                        />
-                    )}
-            </Box>
-        </div>
+        <Box className="messages" data-thread-open={thread?.open || undefined}>
+            <div className="conversationList" inert={thread?.open} aria-hidden={thread?.open || undefined}>
+                <ConversationList setModalOpened={setModalOpened} onOpen={openConversation} rowRefs={rowRefs} />
+            </div>
+            {thread && (
+                <div
+                    className="conversationThread"
+                    key={thread.name}
+                    inert={!thread.open}
+                    aria-hidden={!thread.open || undefined}
+                    onTransitionEnd={(event) => {
+                        if (event.target === event.currentTarget && event.propertyName === 'transform' && !thread.open) {
+                            finishClose(thread);
+                        }
+                    }}
+                >
+                    <MessageIn
+                        name={thread.name}
+                        participants={data[thread.name].participants}
+                        messages={data[thread.name].messages}
+                        onBack={closeConversation}
+                        backButtonRef={backButtonRef}
+                    />
+                </div>
+            )}
+        </Box>
     );
 }
 

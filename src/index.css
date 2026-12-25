@@ -12,63 +12,53 @@ code {
   background-color: var(--mantine-color-body);
   border: 1px solid #25262b;
   width: 500px;
-  padding: 2rem;
-  padding-top: 0rem;
   height: 800px;
-  overflow: auto;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
   border-radius: 10px;
   max-height: calc(100vh - 50px);
 }
 .messages:hover{
-  transition: all 0.5s ease;
+  transition: border-color 0.5s ease;
   border-color: rgba(255, 255, 255, 0.5);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  [data-conversation-transition] .messages{
-    view-transition-name: conversation-panel;
-  }
-  [data-conversation-transition]::view-transition-old(root),
-  [data-conversation-transition]::view-transition-new(root){
-    animation: none;
-  }
-  ::view-transition-group(conversation-panel){
-    animation-duration: 300ms;
-  }
-  ::view-transition-image-pair(conversation-panel){
-    overflow: clip;
-  }
-  ::view-transition-old(conversation-panel),
-  ::view-transition-new(conversation-panel){
-    animation-duration: 300ms;
-    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
-    animation-fill-mode: both;
-    mix-blend-mode: normal;
-  }
-  [data-conversation-transition="open"]::view-transition-old(conversation-panel){
-    animation-name: conversation-list-shift;
-  }
-  [data-conversation-transition="open"]::view-transition-new(conversation-panel){
-    animation-name: conversation-thread-slide;
-  }
-  [data-conversation-transition="back"]::view-transition-new(conversation-panel){
-    animation-name: conversation-list-shift;
-    animation-direction: reverse;
-    z-index: 0;
-  }
-  [data-conversation-transition="back"]::view-transition-old(conversation-panel){
-    animation-name: conversation-thread-slide;
-    animation-direction: reverse;
-    z-index: 1;
-  }
+.conversationList, .conversationThread{
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 0 2rem 2rem;
+}
+.conversationThread{
+  z-index: 1;
+  background-color: var(--mantine-color-body);
+  transform: translate3d(100%, 0, 0);
+}
+.messages[data-thread-open] .conversationThread{
+  transform: translate3d(0, 0, 0);
+}
+.conversationList[inert], .conversationThread[inert]{
+  pointer-events: none;
+}
 
-  @keyframes conversation-list-shift {
-    from { transform: translateX(0); filter: brightness(1); }
-    to { transform: translateX(-25%); filter: brightness(0.78); }
+@media (prefers-reduced-motion: no-preference) {
+  .conversationList, .conversationThread{
+    transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+    will-change: transform;
   }
-  @keyframes conversation-thread-slide {
-    from { transform: translateX(100%); }
-    to { transform: translateX(0); }
+  .conversationList{
+    transform: translate3d(0, 0, 0);
+    transition-property: transform, opacity;
+  }
+  .messages[data-thread-open] .conversationList{
+    transform: translate3d(-24%, 0, 0);
+    opacity: 0.78;
+  }
+  @starting-style{
+    .messages[data-thread-open] .conversationThread{
+      transform: translate3d(100%, 0, 0);
+    }
   }
 }
 
@@ -79,6 +69,7 @@ code {
   color: inherit;
   font: inherit;
   cursor: pointer;
+  touch-action: manipulation;
 }
 .messageBox{
   display: flex;
@@ -364,12 +355,14 @@ code {
   .messages{
     width: 100vw;
     margin: 0px;
-    padding-left: 1rem;
-    padding-right: 1rem;
     min-height: 100vh;
     height: 100vh;
     border: none;
     border-radius: 0px;
+  }
+  .conversationList, .conversationThread{
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
   .message-in{
     display: flex;
