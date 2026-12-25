@@ -3,19 +3,71 @@ import { Box, Input } from '@mantine/core';
 import { IconSearch, IconQuestionMark } from '@tabler/icons-react';
 import MessageBox from './messageBox';
 import MessageIn from './messageIn';
-import { useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import data from './output.json'
 
+function conversationFromHash() {
+    try {
+        const name = decodeURIComponent(window.location.hash.slice(1));
+        return Object.hasOwn(data, name) ? name : null;
+    } catch {
+        return null;
+    }
+}
 
 function Messages(props) {
     const {setModalOpened} = props;
-    const [curPerson, setCurPerson] = useState('');
+    const [conversation, setConversation] = useState(conversationFromHash);
     const [search, setSearch] = useState('');
+    const panelRef = useRef(null);
+    const listRef = useRef(null);
+    const backButtonRef = useRef(null);
+    const rowRefs = useRef(new Map());
+    const listPosition = useRef(null);
+
+    const selectConversation = useCallback((name) => {
+        if (name && listRef.current) {
+            listPosition.current = { name, scrollTop: panelRef.current.scrollTop };
+        }
+        setConversation(name);
+    }, []);
+
+    useEffect(() => {
+        const onPopState = () => selectConversation(conversationFromHash());
+        window.addEventListener('popstate', onPopState);
+        return () => window.removeEventListener('popstate', onPopState);
+    }, [selectConversation]);
+
+    useLayoutEffect(() => {
+        if (conversation) {
+            panelRef.current.scrollTop = 0;
+            backButtonRef.current.focus({ preventScroll: true });
+        } else if (listPosition.current) {
+            const { name, scrollTop } = listPosition.current;
+            listPosition.current = null;
+            panelRef.current.scrollTop = scrollTop;
+            rowRefs.current.get(name)?.focus({ preventScroll: true });
+        }
+    }, [conversation]);
+
+    function openConversation(name) {
+        window.history.pushState({ conversation: name }, '', '#' + encodeURIComponent(name));
+        selectConversation(name);
+    }
+
+    function closeConversation() {
+        if (window.history.state?.conversation === conversation) {
+            window.history.back();
+        } else {
+            window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+            selectConversation(null);
+        }
+    }
+
     let data_array = [];
     for (let key in data) {
         data_array.push({
             name: key,
-            group: data[key]['group'],
             last_message: data[key]['last_message'],
             last_message_date: data[key]['last_message_date'],
             participants: data[key]['participants'],
@@ -41,12 +93,14 @@ function Messages(props) {
         <div>
             <Box
                 className="messages"
+                ref={panelRef}
             >
-                {!curPerson ? (<div>
+                {!conversation ? (<div ref={listRef}>
                     <Box className='searchBar'>
                         <Input
                             leftSection={<IconSearch />}
                             placeholder="Search"
+                            value={search}
                             onChange={(e) => {
                                 setSearch(e.target.value);
                             }}
@@ -58,26 +112,27 @@ function Messages(props) {
                     </Box>
 
                     {data_array.filter((person) => person.name.toLowerCase().includes(search.toLowerCase())).map((person) => (
-                        (
-                            <div key={person.name} onClick={() => setCurPerson(person)}>
-                                <MessageBox
-                                    name={person.name}
-                                    message={person.last_message}
-                                    time={person.last_message_date}
-                                    participants={person.participants}
-                                />
-                            </div>
-                        )
+                        <MessageBox
+                            key={person.name}
+                            name={person.name}
+                            message={person.last_message}
+                            time={person.last_message_date}
+                            participants={person.participants}
+                            onClick={() => openConversation(person.name)}
+                            buttonRef={(button) => {
+                                if (button) rowRefs.current.set(person.name, button);
+                                else rowRefs.current.delete(person.name);
+                            }}
+                        />
                     ))}
                 </div>)
                     : (
                         <MessageIn
-                            name={curPerson.name}
-                            participants={curPerson.participants}
-                            group={curPerson.group}
-                            setCurPerson={setCurPerson}
-                            setSearch={setSearch}
-                            messages={data[curPerson.name]['messages']}
+                            name={conversation}
+                            participants={data[conversation].participants}
+                            messages={data[conversation].messages}
+                            onBack={closeConversation}
+                            backButtonRef={backButtonRef}
                         />
                     )}
             </Box>

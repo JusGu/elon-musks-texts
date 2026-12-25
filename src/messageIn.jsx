@@ -1,10 +1,10 @@
 import './App.css';
 import { Text, Box, Tooltip} from '@mantine/core';
-import { IconChevronLeft, IconInfoCircle, IconHeart, IconThumbUp, IconThumbDown, IconMoodCrazyHappy, IconUserExclamation} from '@tabler/icons-react';
+import { IconChevronLeft, IconHeart, IconThumbUp, IconThumbDown, IconMoodCrazyHappy, IconUserExclamation} from '@tabler/icons-react';
 import AvatarCustom from './avatar';
 
 function MessageIn(props) {
-    const { name, messages, participants, setCurPerson, setSearch } = props;
+    const { name, messages, participants, onBack, backButtonRef } = props;
     let curDate = null;
     let group = false;
     if(participants.length > 1){
@@ -47,19 +47,16 @@ function MessageIn(props) {
         <div className="message-in">
             <Box className='messageHeader'>
                 <Box className='messageHeaderInner'>
-                    <div
+                    <button
+                        type="button"
                         className='messageHeaderBack'
-                        onClick={() => {
-                            setCurPerson('');
-                            setSearch('');
-                        }}
+                        aria-label="Back to messages"
+                        onClick={onBack}
+                        ref={backButtonRef}
                     >
-                        <IconChevronLeft />
-                    </div>
-
-
+                        <IconChevronLeft aria-hidden="true" />
+                    </button>
                     <AvatarCustom participants={participants} />
-                    <IconInfoCircle style={{ visibility: 'hidden' }} />
                 </Box>
                 <Text>
                     {name.length > 40 ? name.substring(0, 37) + '...' : name}
