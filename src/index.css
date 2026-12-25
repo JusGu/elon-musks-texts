@@ -9,6 +9,7 @@ code {
     monospace;
 }
 .messages{
+  background-color: var(--mantine-color-body);
   border: 1px solid #25262b;
   width: 500px;
   padding: 2rem;
@@ -21,6 +22,54 @@ code {
 .messages:hover{
   transition: all 0.5s ease;
   border-color: rgba(255, 255, 255, 0.5);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-conversation-transition] .messages{
+    view-transition-name: conversation-panel;
+  }
+  [data-conversation-transition]::view-transition-old(root),
+  [data-conversation-transition]::view-transition-new(root){
+    animation: none;
+  }
+  ::view-transition-group(conversation-panel){
+    animation-duration: 300ms;
+  }
+  ::view-transition-image-pair(conversation-panel){
+    overflow: clip;
+  }
+  ::view-transition-old(conversation-panel),
+  ::view-transition-new(conversation-panel){
+    animation-duration: 300ms;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    animation-fill-mode: both;
+    mix-blend-mode: normal;
+  }
+  [data-conversation-transition="open"]::view-transition-old(conversation-panel){
+    animation-name: conversation-list-shift;
+  }
+  [data-conversation-transition="open"]::view-transition-new(conversation-panel){
+    animation-name: conversation-thread-slide;
+  }
+  [data-conversation-transition="back"]::view-transition-new(conversation-panel){
+    animation-name: conversation-list-shift;
+    animation-direction: reverse;
+    z-index: 0;
+  }
+  [data-conversation-transition="back"]::view-transition-old(conversation-panel){
+    animation-name: conversation-thread-slide;
+    animation-direction: reverse;
+    z-index: 1;
+  }
+
+  @keyframes conversation-list-shift {
+    from { transform: translateX(0); filter: brightness(1); }
+    to { transform: translateX(-25%); filter: brightness(0.78); }
+  }
+  @keyframes conversation-thread-slide {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
 }
 
 .messageBox, .messageHeaderBack{

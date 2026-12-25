@@ -4,6 +4,7 @@ import { IconSearch, IconQuestionMark } from '@tabler/icons-react';
 import MessageBox from './messageBox';
 import MessageIn from './messageIn';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { parseArchiveDate } from './archiveDate';
 import data from './output.json'
 
@@ -25,6 +26,7 @@ function Messages(props) {
     const backButtonRef = useRef(null);
     const rowRefs = useRef(new Map());
     const listPosition = useRef(null);
+    const activeTransition = useRef(null);
 
     const selectConversation = useCallback((name) => {
         if (name && listRef.current) {
@@ -33,11 +35,44 @@ function Messages(props) {
         setConversation(name);
     }, []);
 
-    useEffect(() => {
-        const onPopState = () => selectConversation(conversationFromHash());
-        window.addEventListener('popstate', onPopState);
-        return () => window.removeEventListener('popstate', onPopState);
+    const navigate = useCallback((name) => {
+        activeTransition.current?.skipTransition();
+        activeTransition.current = null;
+        const root = document.documentElement;
+
+        if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+            (!name && listRef.current)) {
+            delete root.dataset.conversationTransition;
+            selectConversation(name);
+            return;
+        }
+
+        root.dataset.conversationTransition = name ? 'open' : 'back';
+        const transition = document.startViewTransition(() => {
+            if (activeTransition.current === transition) {
+                flushSync(() => selectConversation(name));
+            }
+        });
+        activeTransition.current = transition;
+
+        const finish = () => {
+            if (activeTransition.current !== transition) return;
+            activeTransition.current = null;
+            delete root.dataset.conversationTransition;
+        };
+        transition.finished.then(finish, finish);
     }, [selectConversation]);
+
+    useEffect(() => {
+        const onPopState = () => navigate(conversationFromHash());
+        window.addEventListener('popstate', onPopState);
+        return () => {
+            window.removeEventListener('popstate', onPopState);
+            activeTransition.current?.skipTransition();
+            activeTransition.current = null;
+            delete document.documentElement.dataset.conversationTransition;
+        };
+    }, [navigate]);
 
     useLayoutEffect(() => {
         if (conversation) {
@@ -53,7 +88,7 @@ function Messages(props) {
 
     function openConversation(name) {
         window.history.pushState({ conversation: name }, '', '#' + encodeURIComponent(name));
-        selectConversation(name);
+        navigate(name);
     }
 
     function closeConversation() {
@@ -61,7 +96,7 @@ function Messages(props) {
             window.history.back();
         } else {
             window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
-            selectConversation(null);
+            navigate(null);
         }
     }
 

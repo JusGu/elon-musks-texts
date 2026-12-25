@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import App from './App';
 import { parseArchiveDate } from './archiveDate';
 import data from './output.json';
@@ -99,6 +99,31 @@ test('browser Back returns to the list and Forward reopens the conversation', as
   window.history.forward();
   expect(await screen.findByRole('button', { name: 'Back to messages' })).toHaveFocus();
   expect(window.location.hash).toBe('#Larry%20Ellison');
+});
+
+test.each([false, true])('respects reduced motion when navigating (reduce: %s)', async (reduced) => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = (query) => query === '(prefers-reduced-motion: reduce)'
+    ? { ...matchMedia(query), matches: reduced }
+    : matchMedia(query);
+  const startViewTransition = vi.fn((update) => ({
+    finished: Promise.resolve().then(update),
+    skipTransition: vi.fn(),
+  }));
+  Object.defineProperty(document, 'startViewTransition', { configurable: true, value: startViewTransition });
+
+  try {
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByRole('button', { name: /Larry Ellison/ }));
+    await user.click(await screen.findByRole('button', { name: 'Back to messages' }));
+    expect(await screen.findByRole('button', { name: /Larry Ellison/ })).toHaveFocus();
+
+    expect(startViewTransition).toHaveBeenCalledTimes(reduced ? 0 : 2);
+  } finally {
+    delete document.startViewTransition;
+    window.matchMedia = matchMedia;
+  }
 });
 
 test('opens a conversation from an initial hash and clears it on in-app Back', async () => {
