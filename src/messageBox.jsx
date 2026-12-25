@@ -7,8 +7,8 @@ function MessageBox(props) {
     const displayed_time = time.split(" ")[0];
 
     return (
-        <button type="button" className="messageBox" aria-label={name} onClick={onClick} ref={buttonRef}>
-            <span className="messageRowAvatar">
+        <button type="button" className="messageBox" onClick={onClick} ref={buttonRef}>
+            <span className="messageRowAvatar" aria-hidden="true">
                 <AvatarCustom participants={participants} />
             </span>
             <span className="messagePreview">
