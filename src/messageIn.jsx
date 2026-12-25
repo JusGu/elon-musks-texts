@@ -2,6 +2,17 @@ import './App.css';
 import { Text, Box, Tooltip} from '@mantine/core';
 import { IconChevronLeft, IconHeart, IconThumbUp, IconThumbDown, IconMoodCrazyHappy, IconUserExclamation} from '@tabler/icons-react';
 import AvatarCustom from './avatar';
+import { formatArchiveDate, parseArchiveDate } from './archiveDate';
+
+function orderMessages(messages) {
+    let previousTimestamp = -Infinity;
+    return messages.map((message) => {
+        const timestamp = parseArchiveDate(message.date)?.timestamp ?? null;
+        const sortTimestamp = timestamp ?? previousTimestamp;
+        previousTimestamp = sortTimestamp;
+        return { message, timestamp, sortTimestamp };
+    }).sort((a, b) => a.sortTimestamp - b.sortTimestamp);
+}
 
 function MessageIn(props) {
     const { name, messages, participants, onBack, backButtonRef } = props;
@@ -11,38 +22,6 @@ function MessageIn(props) {
         group = true;
     }
     let curPerson = null;
-    function convertDateString(date) {
-        let date_array = date.split(' ');
-        let year_month_day = date_array[0].split('-');
-        let hour_minute_second = date_array[1].split(':');
-        let year = parseInt(year_month_day[0]);
-        let month = parseInt(year_month_day[1] - 1);
-        let day = parseInt(year_month_day[2]);
-        let hour = parseInt(hour_minute_second[0]);
-        let minute = parseInt(hour_minute_second[1]);
-        let second = parseInt(hour_minute_second[2]);
-        let date_obj = new Date(year, month, day, hour, minute, second);
-        // format it in "Sep 12, 2021 at 10:30 AM"
-        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        let date_string = months[date_obj.getMonth()] + " " + date_obj.getDate() + ", " + date_obj.getFullYear() + " at " + date_obj.toLocaleString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true });
-        return date_string;
-    }
-    function convertDate(date) {
-        let date_array = date.split(' ');
-        let year_month_day = date_array[0].split('-');
-        let hour_minute_second = date_array[1].split(':');
-        let year = parseInt(year_month_day[0]);
-        let month = parseInt(year_month_day[1] - 1);
-        let day = parseInt(year_month_day[2]);
-        let hour = parseInt(hour_minute_second[0]);
-        let minute = parseInt(hour_minute_second[1]);
-        let second = parseInt(hour_minute_second[2]);
-        let date_obj = new Date(year, month, day, hour, minute, second).toLocaleString("en-US", {timeZone: "America/Chicago"});
-        return date_obj; 
-    }
-    messages.sort(function(a, b) {
-        return new Date(convertDate(a.date)) - new Date(convertDate(b.date));
-    });
     return (
         <div className="message-in">
             <Box className='messageHeader'>
@@ -63,18 +42,10 @@ function MessageIn(props) {
                 </Text>
             </Box>
             <Box className='textContainer'>
-                {messages.map((message, i) => {
-                    let showDate = false;
+                {orderMessages(messages).map(({ message, timestamp }, i) => {
+                    const showDate = timestamp !== null && (curDate === null || timestamp - curDate > 1800000);
+                    if (showDate) curDate = timestamp;
                     let showReaction = false;
-                    if (!curDate) {
-                        curDate = convertDate(message.date);
-                        showDate = true;
-                    } 
-                    // else if the difference between the date and cur date is greater than 30 mins show the date
-                    else if (Math.abs(new Date(convertDate(message.date)) - new Date(curDate)) > 1800000) {
-                        curDate = convertDate(message.date);
-                        showDate = true;
-                    }
                     if (message.reactions && message.reactions.toLowerCase().includes('like')) {
                         showReaction = 'like';
                     }
@@ -96,7 +67,7 @@ function MessageIn(props) {
                     if (message.sender && message.sender.toLowerCase().includes('self')) {
                         return (
                             <div key={i} className='myMessageContainer'>
-                                {showDate ? <Box className='dateText'><Text inherit>{convertDateString(message.date)}</Text></Box> : null}
+                                {showDate ? <Box className='dateText'><Text inherit>{formatArchiveDate(timestamp)}</Text></Box> : null}
                                 <Box className='myTextLast'>
                                     <Text>{message.content}</Text>
                                 </Box>
@@ -115,7 +86,7 @@ function MessageIn(props) {
                         curPerson = message.sender;
                         return (
                             <div key={i}>
-                                {showDate ? <Box className='dateText'><Text inherit>{convertDateString(message.date)}</Text></Box> : null}
+                                {showDate ? <Box className='dateText'><Text inherit>{formatArchiveDate(timestamp)}</Text></Box> : null}
                                 {(group && (showDate || showName)) && <div className='messageSender'>{message.sender}</div>}
                                 <Box className='otherTextLast'>
                                     <Text>{message.content}</Text>

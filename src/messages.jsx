@@ -4,6 +4,7 @@ import { IconSearch, IconQuestionMark } from '@tabler/icons-react';
 import MessageBox from './messageBox';
 import MessageIn from './messageIn';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { parseArchiveDate } from './archiveDate';
 import data from './output.json'
 
 function conversationFromHash() {
@@ -69,25 +70,12 @@ function Messages(props) {
         data_array.push({
             name: key,
             last_message: data[key]['last_message'],
-            last_message_date: data[key]['last_message_date'],
+            last_message_date: parseArchiveDate(data[key]['last_message_date']),
             participants: data[key]['participants'],
         });
     }
-    function convertDate(date) {
-        let date_array = date.split(' ');
-        let year_month_day = date_array[0].split('-');
-        let hour_minute_second = date_array[1].split(':');
-        let year = parseInt(year_month_day[0]);
-        let month = parseInt(year_month_day[1] - 1);
-        let day = parseInt(year_month_day[2]);
-        let hour = parseInt(hour_minute_second[0]);
-        let minute = parseInt(hour_minute_second[1]);
-        let second = parseInt(hour_minute_second[2]);
-        let date_obj = new Date(year, month, day, hour, minute, second).toLocaleString("en-US", { timeZone: "America/Chicago" });
-        return date_obj;
-    }
     data_array.sort(function (a, b) {
-        return new Date(convertDate(b.last_message_date)) - new Date(convertDate(a.last_message_date));
+        return (b.last_message_date?.timestamp ?? -Infinity) - (a.last_message_date?.timestamp ?? -Infinity);
     });
     return (
         <div>
@@ -116,7 +104,7 @@ function Messages(props) {
                             key={person.name}
                             name={person.name}
                             message={person.last_message}
-                            time={person.last_message_date}
+                            date={person.last_message_date?.day}
                             participants={person.participants}
                             onClick={() => openConversation(person.name)}
                             buttonRef={(button) => {

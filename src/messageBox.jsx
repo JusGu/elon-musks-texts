@@ -3,8 +3,7 @@ import { IconChevronRight } from '@tabler/icons-react';
 import AvatarCustom from './avatar';
 
 function MessageBox(props) {
-    const { name, message, time, participants, onClick, buttonRef } = props;
-    const displayed_time = time.split(" ")[0];
+    const { name, message, date, participants, onClick, buttonRef } = props;
 
     return (
         <button type="button" className="messageBox" onClick={onClick} ref={buttonRef}>
@@ -14,7 +13,7 @@ function MessageBox(props) {
             <span className="messagePreview">
                 <span className="messagePreviewHeading">
                     <span className="messageName">{name}</span>
-                    <span className="messageContent">{displayed_time}</span>
+                    {date && <span className="messageContent">{date}</span>}
                 </span>
                 <span className="messageContent messageSnippet">{message}</span>
             </span>

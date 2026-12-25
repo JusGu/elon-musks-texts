@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { beforeEach, expect, test } from 'vitest';
 import App from './App';
+import { parseArchiveDate } from './archiveDate';
 import data from './output.json';
 
 const renderApp = () => render(<App />, { wrapper: MantineProvider });
@@ -46,9 +47,8 @@ test('opens a conversation and returns to the full list', async () => {
 
 test('a conversation button exposes the name, date, and preview', () => {
   renderApp();
-  const { last_message, last_message_date } = data['Larry Ellison'];
   expect(screen.getByRole('button', { name: /Larry Ellison/ })).toHaveAccessibleName(
-    ['Larry Ellison', last_message_date.split(' ')[0], last_message].join(' ')
+    /^Larry Ellison\s*2022-04-24\s*Haha thanks :\)$/
   );
 });
 
@@ -124,6 +124,39 @@ test.each(['#Not%20a%20conversation', '#%ZZ', '#constructor'])(
     expect(screen.queryByRole('button', { name: 'Back to messages' })).not.toBeInTheDocument();
   }
 );
+
+test('opens Mathias Döpfner from the list and keeps the undated message in context', async () => {
+  const user = userEvent.setup();
+  const { container } = renderApp();
+  await user.click(screen.getByRole('button', { name: /Mathias Döpfner/ }));
+
+  const bubbles = [...container.querySelectorAll('.myTextLast, .otherTextLast')];
+  const undated = screen.getByText('A short call about Twitter?').closest('.otherTextLast');
+  expect(bubbles[bubbles.indexOf(undated) - 1]).toHaveTextContent('Sure');
+  expect(screen.getByText('Apr 6, 2022 at 9:23 AM')).toBeInTheDocument();
+  expect(container.querySelector('.textContainer')).not.toHaveTextContent('Invalid Date');
+});
+
+test.each(Object.entries(data))('%s opens with every archived message', (name, conversation) => {
+  window.history.replaceState(null, '', '#' + encodeURIComponent(name));
+  const { container } = renderApp();
+
+  expect(screen.getByRole('button', { name: 'Back to messages' })).toBeInTheDocument();
+  expect(container.querySelectorAll('.myTextLast, .otherTextLast')).toHaveLength(conversation.messages.length);
+});
+
+test.each([
+  ['2022-03-30 14:54:37 (CDT)', '2022-03-30T19:54:37Z'],
+  ['2022-01-24 23:13:08 (CST)', '2022-01-25T05:13:08Z'],
+  ['2022-04-2418:25:20 (CDT)', '2022-04-24T23:25:20Z'],
+  ['2022-04-24 22:44:44) (CDT)', '2022-04-25T03:44:44Z'],
+])('parses archived date %s', (date, isoDate) => {
+  expect(parseArchiveDate(date)?.timestamp).toBe(Date.parse(isoDate));
+});
+
+test.each(['', null, 'unknown', '2022-02-30 12:00:00 (CST)'])('rejects invalid archive date %j', (date) => {
+  expect(parseArchiveDate(date)).toBeNull();
+});
 
 test('opens the about dialog', async () => {
   const user = userEvent.setup();
