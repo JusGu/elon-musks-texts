@@ -5,9 +5,8 @@ import AvatarCustom from './avatar';
 import { formatArchiveDate, parseArchiveDate } from './archiveDate';
 import { wikipediaArticles } from './wikipediaArticles';
 
-function WikipediaEntry({ article: { title, description }, conversationName }) {
+function WikipediaEntry({ article: { title, description } }) {
     const person = title.replace(/ \([^)]+\)$/, '');
-    const label = conversationName ? 'Wikipedia: ' + person : person + ' on Wikipedia';
     return (
         <li>
             <Anchor
@@ -15,9 +14,9 @@ function WikipediaEntry({ article: { title, description }, conversationName }) {
                 href={'https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replaceAll(' ', '_'))}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={label + ' (opens in a new tab)'}
+                aria-label={person + ' on Wikipedia (opens in a new tab)'}
             >
-                {conversationName ? person === conversationName ? 'Wikipedia' : label : person}
+                {person}
                 <IconExternalLink size={14} aria-hidden="true" />
             </Anchor>
             <Text span size="xs">{description}</Text>
@@ -90,36 +89,33 @@ function MessageIn(props) {
                         <IconChevronLeft aria-hidden="true" />
                     </button>
                     <AvatarCustom participants={participants} />
-                    {group && articles.length > 0 && (
-                        <Popover
-                            position="bottom-end"
-                            width="min(18rem, calc(100vw - 2rem))"
-                            shadow="md"
-                            withinPortal={false}
-                            trapFocus
-                            returnFocus
-                        >
-                            <Popover.Target>
-                                <ActionIcon variant="subtle" color="gray" size={44} aria-label="Who's in this chat">
-                                    <IconInfoCircle size={20} aria-hidden="true" />
-                                </ActionIcon>
-                            </Popover.Target>
-                            <Popover.Dropdown className="messageHeaderWikipediaPopover">
+                    <Popover
+                        position="bottom-end"
+                        width="min(18rem, calc(100vw - 2rem))"
+                        shadow="md"
+                        withinPortal={false}
+                        trapFocus
+                        returnFocus
+                    >
+                        <Popover.Target>
+                            <ActionIcon variant="subtle" color="gray" size={44} aria-label="Who's in this chat">
+                                <IconInfoCircle size={20} aria-hidden="true" />
+                            </ActionIcon>
+                        </Popover.Target>
+                        <Popover.Dropdown className="messageHeaderWikipediaPopover">
+                            {articles.length > 0 ? (
                                 <ul className="wikipediaEntries" role="list">
                                     {articles.map((article) => <WikipediaEntry key={article.title} article={article} />)}
                                 </ul>
-                            </Popover.Dropdown>
-                        </Popover>
-                    )}
+                            ) : (
+                                <Text size="sm" tabIndex={-1}>No contact bios available for this chat.</Text>
+                            )}
+                        </Popover.Dropdown>
+                    </Popover>
                 </Box>
                 <Text>
                     {name.length > 40 ? name.substring(0, 37) + '...' : name}
                 </Text>
-                {!group && articles.length > 0 && (
-                    <ul className="wikipediaEntries messageHeaderWikipedia" role="list">
-                        <WikipediaEntry article={articles[0]} conversationName={name} />
-                    </ul>
-                )}
             </Box>
             <Box className='textContainer'>
                 {orderMessages(messages).map(({ message, timestamp }, i) => {
