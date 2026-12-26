@@ -82,13 +82,14 @@ function AvatarCustom(props) {
 
     return (
         <Tooltip.Group openDelay={300} closeDelay={100}>
-            <Avatar.Group spacing="sm">
+            <Avatar.Group component="span" spacing="sm">
                 {truncatedParticipants.map((participant) => {
                     const filename = Object.hasOwn(contactPhotos, participant) ? contactPhotos[participant] : undefined;
 
                     return (
                         <Tooltip events={{ hover: true, touch: true, focus: true }} key={participant ?? ''} label={participant}>
                             <Avatar
+                                component="span"
                                 radius={'xl'}
                                 style={{ width: '50px', height: '50px', border: 'none'}}
                                 src={filename ? `${import.meta.env.BASE_URL}pfps/${filename}` : undefined}
@@ -103,6 +104,7 @@ function AvatarCustom(props) {
                 {additional > 0 && (
                     <Tooltip events={{ hover: true, touch: true, focus: true }} label={(participants).slice(1).join(', ')}>
                         <Avatar
+                            component="span"
                             radius={'xl'}
                             style={{ width: '50px', height: '50px', border: 'none'}}
                             key={additional}

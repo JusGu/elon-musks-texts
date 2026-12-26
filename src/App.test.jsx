@@ -1,12 +1,17 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
-import { expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import App from './App';
+import { parseArchiveDate } from './archiveDate';
 import data from './output.json';
 
 const renderApp = () => render(<App />, { wrapper: MantineProvider });
 const rows = (container) => container.querySelectorAll('.messageBox');
+
+beforeEach(() => {
+  window.history.replaceState(null, '', window.location.pathname);
+});
 
 test('lists every conversation', () => {
   const { container } = renderApp();
@@ -34,8 +39,185 @@ test('opens a conversation and returns to the full list', async () => {
     data['Larry Ellison'].messages.length
   );
 
+  expect(screen.getByRole('button', { name: 'Back to messages' })).toHaveClass('messageHeaderBack');
   await user.click(container.querySelector('.messageHeaderBack'));
+  await screen.findByRole('button', { name: /Larry Ellison/ });
   expect(rows(container)).toHaveLength(Object.keys(data).length);
+});
+
+test('a conversation button exposes the name, date, and preview', () => {
+  renderApp();
+  expect(screen.getByRole('button', { name: /Larry Ellison/ })).toHaveAccessibleName(
+    /^Larry Ellison\s*2022-04-24\s*Haha thanks :\)$/
+  );
+});
+
+test.each(['{Enter}', ' '])('opens a conversation with the keyboard (%j)', async (key) => {
+  const user = userEvent.setup();
+  renderApp();
+  const row = screen.getAllByRole('button')[0];
+  const name = row.querySelector('.messageName').textContent;
+
+  await user.tab();
+  await user.tab();
+  expect(row).toHaveFocus();
+  await user.keyboard(key);
+
+  const back = screen.getByRole('button', { name: 'Back to messages' });
+  expect(back).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect((await screen.findByText(name)).closest('button')).toHaveFocus();
+});
+
+test('restores the search, list scroll and selected row focus on Back', async () => {
+  const user = userEvent.setup();
+  const { container } = renderApp();
+  const panel = container.querySelector('.conversationList');
+  await user.type(screen.getByPlaceholderText('Search'), 'Larry Ell');
+  panel.scrollTop = 75;
+
+  const row = screen.getByRole('button', { name: /Larry Ellison/ });
+  await user.click(row);
+  expect(panel).toHaveAttribute('inert');
+  expect(screen.queryByRole('button', { name: /Larry Ellison/ })).not.toBeInTheDocument();
+  expect(panel.scrollTop).toBe(75);
+  await user.click(screen.getByRole('button', { name: 'Back to messages' }));
+
+  expect(await screen.findByPlaceholderText('Search')).toHaveValue('Larry Ell');
+  expect(panel.scrollTop).toBe(75);
+  expect(rows(container)).toHaveLength(1);
+  expect(screen.getByRole('button', { name: /Larry Ellison/ })).toHaveFocus();
+  expect(screen.getByRole('button', { name: /Larry Ellison/ })).toBe(row);
+  expect(panel).not.toHaveAttribute('inert');
+});
+
+test('browser Back returns to the list and Forward reopens the conversation', async () => {
+  const user = userEvent.setup();
+  renderApp();
+  await user.click(screen.getByRole('button', { name: /Larry Ellison/ }));
+  expect(window.location.hash).toBe('#Larry%20Ellison');
+
+  window.history.back();
+  expect(await screen.findByRole('button', { name: /Larry Ellison/ })).toHaveFocus();
+  expect(window.location.hash).toBe('');
+
+  window.history.forward();
+  expect(await screen.findByRole('button', { name: 'Back to messages' })).toHaveFocus();
+  expect(window.location.hash).toBe('#Larry%20Ellison');
+
+  await user.click(screen.getByRole('button', { name: 'Back to messages' }));
+  expect(screen.getByRole('button', { name: /Larry Ellison/ })).toHaveFocus();
+  await waitFor(() => expect(window.location.hash).toBe(''));
+});
+
+test.each([false, true])('respects reduced motion when navigating (reduce: %s)', async (reduced) => {
+  const matchMedia = window.matchMedia.getMockImplementation();
+  window.matchMedia.mockImplementation((query) => ({
+    ...matchMedia(query),
+    matches: query === '(prefers-reduced-motion: reduce)' && reduced,
+  }));
+  const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+
+  try {
+    const { container } = renderApp();
+    const row = screen.getByRole('button', { name: /Larry Ellison/ });
+    fireEvent.click(row);
+    const pane = container.querySelector('.conversationThread');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to messages' }));
+
+    expect(back).toHaveBeenCalledOnce();
+    expect(row).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Back to messages' })).not.toBeInTheDocument();
+    if (reduced) {
+      expect(pane).not.toBeInTheDocument();
+    } else {
+      expect(pane).toHaveAttribute('inert');
+      const transitionEnd = new Event('transitionend', { bubbles: true });
+      Object.defineProperty(transitionEnd, 'propertyName', { value: 'transform' });
+      fireEvent(pane, transitionEnd);
+      expect(pane).not.toBeInTheDocument();
+    }
+  } finally {
+    back.mockRestore();
+    window.matchMedia.mockImplementation(matchMedia);
+  }
+});
+
+test('unmounts the closing pane even if transitionend does not fire', async () => {
+  const { container } = renderApp();
+  fireEvent.click(screen.getByRole('button', { name: /Larry Ellison/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Back to messages' }));
+
+  await waitForElementToBeRemoved(container.querySelector('.conversationThread'));
+});
+
+test('opens a conversation from an initial hash and clears it on in-app Back', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '?view=archive#Larry%20Ellison');
+  renderApp();
+
+  expect(screen.getByRole('button', { name: 'Back to messages' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Back to messages' }));
+
+  expect(screen.getByRole('button', { name: /Larry Ellison/ })).toBeInTheDocument();
+  expect(window.location.hash).toBe('');
+  expect(window.location.search).toBe('?view=archive');
+});
+
+test('Back from a deep-linked conversation focuses search before the first row', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '#Alex%20Stillings');
+  const { container } = renderApp();
+
+  await user.click(screen.getByRole('button', { name: 'Back to messages' }));
+
+  expect(screen.getByPlaceholderText('Search')).toHaveFocus();
+  await user.tab();
+  expect(rows(container)[0]).toHaveFocus();
+});
+
+test.each(['#Not%20a%20conversation', '#%ZZ', '#constructor'])(
+  'keeps the list open for an invalid conversation hash (%s)',
+  (hash) => {
+    window.history.replaceState(null, '', hash);
+    renderApp();
+
+    expect(screen.getByRole('button', { name: /Larry Ellison/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Back to messages' })).not.toBeInTheDocument();
+  }
+);
+
+test('opens Mathias Döpfner from the list and keeps the undated message in context', async () => {
+  const user = userEvent.setup();
+  const { container } = renderApp();
+  await user.click(screen.getByRole('button', { name: /Mathias Döpfner/ }));
+
+  const bubbles = [...container.querySelectorAll('.myTextLast, .otherTextLast')];
+  const undated = screen.getByText('A short call about Twitter?').closest('.otherTextLast');
+  expect(bubbles[bubbles.indexOf(undated) - 1]).toHaveTextContent('Sure');
+  expect(screen.getByText('Apr 6, 2022 at 9:23 AM')).toBeInTheDocument();
+  expect(container.querySelector('.textContainer')).not.toHaveTextContent('Invalid Date');
+});
+
+test.each(Object.entries(data))('%s opens with every archived message', (name, conversation) => {
+  window.history.replaceState(null, '', '#' + encodeURIComponent(name));
+  const { container } = renderApp();
+
+  expect(screen.getByRole('button', { name: 'Back to messages' })).toBeInTheDocument();
+  expect(container.querySelectorAll('.myTextLast, .otherTextLast')).toHaveLength(conversation.messages.length);
+});
+
+test.each([
+  ['2022-03-30 14:54:37 (CDT)', '2022-03-30T19:54:37Z'],
+  ['2022-01-24 23:13:08 (CST)', '2022-01-25T05:13:08Z'],
+  ['2022-04-2418:25:20 (CDT)', '2022-04-24T23:25:20Z'],
+  ['2022-04-24 22:44:44) (CDT)', '2022-04-25T03:44:44Z'],
+])('parses archived date %s', (date, isoDate) => {
+  expect(parseArchiveDate(date)?.timestamp).toBe(Date.parse(isoDate));
+});
+
+test.each(['', null, 'unknown', '2022-02-30 12:00:00 (CST)'])('rejects invalid archive date %j', (date) => {
+  expect(parseArchiveDate(date)).toBeNull();
 });
 
 test('opens the about dialog', async () => {
