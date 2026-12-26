@@ -250,6 +250,12 @@ code {
   border-bottom-right-radius: 0rem;
 }
 
+.myTextLast .messageLink, .otherTextLast .messageLink{
+  color: white;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
 .myReaction{
   background-color: rgba(34, 138, 230);
   display: flex;

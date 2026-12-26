@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import App from './App';
+import MessageIn from './messageIn';
 import { parseArchiveDate } from './archiveDate';
 import data from './output.json';
 
@@ -50,6 +51,87 @@ test('a conversation button exposes the name, date, and preview', () => {
   expect(screen.getByRole('button', { name: /Larry Ellison/ })).toHaveAccessibleName(
     /^Larry Ellison\s*2022-04-24\s*Haha thanks :\)$/
   );
+});
+
+test('links message URLs in both bubble directions without changing surrounding text', () => {
+  const outgoing = 'Open (https://example.com/a_(b)), then https://one.testhttps://two.test.';
+  const incoming = 'Read:https://example.com/story, please.';
+  const { container } = render(
+    <MessageIn
+      name="Jack Dorsey"
+      participants={['Jack Dorsey']}
+      messages={[
+        { sender: 'Self', content: outgoing },
+        { sender: 'Jack Dorsey', content: incoming },
+      ]}
+    />,
+    { wrapper: MantineProvider }
+  );
+
+  for (const [selector, text, urls] of [
+    ['.myTextLast', outgoing, ['https://example.com/a_(b)', 'https://one.test', 'https://two.test']],
+    ['.otherTextLast', incoming, ['https://example.com/story']],
+  ]) {
+    const bubble = container.querySelector(selector);
+    const links = within(bubble).getAllByRole('link');
+    expect(bubble.textContent).toBe(text);
+    expect(links.map((link) => link.textContent)).toEqual(urls);
+    links.forEach((link, index) => {
+      expect(link).toHaveAttribute('href', urls[index]);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      expect(link).toHaveClass('messageLink');
+    });
+  }
+});
+
+test('leaves empty messages and text without a usable HTTP URL untouched', () => {
+  const { container } = render(
+    <MessageIn
+      name="Jack Dorsey"
+      participants={['Jack Dorsey']}
+      messages={[
+        { sender: 'Self', content: null },
+        { sender: 'Jack Dorsey', content: 'Nothing to link: https://. javascript:alert(1)' },
+      ]}
+    />,
+    { wrapper: MantineProvider }
+  );
+
+  expect(container.querySelector('.myTextLast').textContent).toBe('');
+  expect(screen.getByText('Nothing to link: https://. javascript:alert(1)')).toBeInTheDocument();
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
+});
+
+test('renders the three repaired Michael Grimes URLs and leaves the preview as text', () => {
+  const { container } = renderApp();
+  const row = screen.getByRole('button', { name: /Michael Grimes/ });
+  const preview = data['Michael Grimes'].last_message;
+  expect(preview).toBe(data['Michael Grimes'].messages[38].content);
+  expect(preview).toMatch(/\/status\/1523616659365277698$/);
+  expect(within(row).getByText(preview)).toBeInTheDocument();
+  expect(within(row).queryByRole('link')).not.toBeInTheDocument();
+
+  fireEvent.click(row);
+  const bubble = [...container.querySelectorAll('.otherTextLast')].find(
+    (element) => element.textContent.startsWith("Sam Bankman Fried is why I'm calling")
+  );
+  const urls = [
+    'https://twitter.com/sbf_ftx/status/1514588820641128452',
+    'https://www.vox.com/platform/amp/recode/2021/3/20/22335209/sam-bankman-fried-joe-biden-ftx-cryptocurrency-effective-altruism',
+    'https://ftx.us',
+  ];
+  expect(data['Michael Grimes'].messages[2].content).toBe(`Sam Bankman Fried is why I'm calling ${urls.join(' ')}`);
+  expect(within(bubble).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(urls);
+});
+
+test('renders the repaired Bret Taylor tweet without its damaged share query', () => {
+  const url = 'https://twitter.com/trungtohan/status/1510994320471429131';
+  window.history.replaceState(null, '', '#Bret%20Taylor');
+  renderApp();
+
+  expect(data['Bret Taylor'].messages[10].content).toBe(url);
+  expect(screen.getByRole('link', { name: url })).toHaveAttribute('href', url);
 });
 
 test.each(['{Enter}', ' '])('opens a conversation with the keyboard (%j)', async (key) => {
