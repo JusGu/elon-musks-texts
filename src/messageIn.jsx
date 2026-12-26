@@ -14,6 +14,38 @@ function orderMessages(messages) {
     }).sort((a, b) => a.sortTimestamp - b.sortTimestamp);
 }
 
+function linkifyMessage(content) {
+    if (typeof content !== 'string') return content;
+
+    const parts = [];
+    let offset = 0;
+    for (const match of content.matchAll(/https?:\/\/(?:(?!https?:\/\/)[^\s<>"`])+/gi)) {
+        let url = match[0];
+        let excessClosings = (url.match(/\)/g)?.length ?? 0) - (url.match(/\(/g)?.length ?? 0);
+        const schemeLength = url.indexOf('//') + 2;
+        while (url.length > schemeLength) {
+            const last = url.at(-1);
+            if (/[.,!?;:']/.test(last)) {
+                url = url.slice(0, -1);
+            } else if (last === ')' && excessClosings > 0) {
+                url = url.slice(0, -1);
+                excessClosings--;
+            } else {
+                break;
+            }
+        }
+        if (url.length === schemeLength) continue;
+
+        parts.push(content.slice(offset, match.index));
+        parts.push(<a key={match.index} href={url} target="_blank" rel="noopener noreferrer" className="messageLink">{url}</a>);
+        offset = match.index + url.length;
+    }
+
+    if (!parts.length) return content;
+    parts.push(content.slice(offset));
+    return parts;
+}
+
 function MessageIn(props) {
     const { name, messages, participants, onBack, backButtonRef } = props;
     let curDate = null;
@@ -69,7 +101,7 @@ function MessageIn(props) {
                             <div key={i} className='myMessageContainer'>
                                 {showDate ? <Box className='dateText'><Text inherit>{formatArchiveDate(timestamp)}</Text></Box> : null}
                                 <Box className='myTextLast'>
-                                    <Text>{message.content}</Text>
+                                    <Text>{linkifyMessage(message.content)}</Text>
                                 </Box>
                                 {showReaction === 'love' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Love' position='right'><Box className='myReaction'><IconHeart size={12} fill={'red'} color={'red'} /></Box></Tooltip> : null}
                                 {showReaction === 'like' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Like' position='right'><Box className='myReaction'><IconThumbUp size={12} fill={'yellow'} color={'yellow'} /></Box></Tooltip> : null}
@@ -89,7 +121,7 @@ function MessageIn(props) {
                                 {showDate ? <Box className='dateText'><Text inherit>{formatArchiveDate(timestamp)}</Text></Box> : null}
                                 {(group && (showDate || showName)) && <div className='messageSender'>{message.sender}</div>}
                                 <Box className='otherTextLast'>
-                                    <Text>{message.content}</Text>
+                                    <Text>{linkifyMessage(message.content)}</Text>
                                 </Box>
                                 {showReaction === 'love' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Love' position='left'><Box className='otherReaction'><IconHeart size={12} fill={'red'} color={'red'} /></Box></Tooltip> : null}
                                 {showReaction === 'like' ? <Tooltip  events={{ hover: true, touch: true, focus: true }} label='Like' position='left'><Box className='otherReaction'><IconThumbUp size={12} fill={'yellow'} color={'yellow'} /></Box></Tooltip> : null}
