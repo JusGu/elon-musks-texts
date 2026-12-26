@@ -5,7 +5,6 @@ function AvatarCustom(props) {
     //  replace Satya with Satya Nadella
     //  replace Sam BF with Sam Bankman-Fried
     //  replace Parag with Parag Agrawal
-    //  replace BL Lee with Bill Gurley
     //  replace Mathias D\u00f6pfner with Mathias Dopfner
     const { participants } = props;
     // participants is an array of strings
@@ -16,8 +15,6 @@ function AvatarCustom(props) {
             return "Sam Bankman-Fried";
         } else if (participant === "Parag") {
             return "Parag Agrawal";
-        } else if (participant === "BL Lee") {
-            return "Bill Gurley";
         } else if (participant === "Mathias D\u00f6pfner") {
             return "Mathias Dopfner";
         } else {

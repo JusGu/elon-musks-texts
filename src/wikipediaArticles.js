@@ -1,7 +1,6 @@
 export const wikipediaArticles = new Map([
     ['Adeo Ressi', 'Adeo Ressi'],
     ['Antonio Gracias', 'Antonio Gracias'],
-    ['BL Lee', 'Bill Gurley'],
     ['Bret Taylor', 'Bret Taylor'],
     ['Brian Acton', 'Brian Acton'],
     ['David Sacks', 'David Sacks'],
