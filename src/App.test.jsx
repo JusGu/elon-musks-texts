@@ -78,6 +78,15 @@ test('does not link to a different person with the same name', () => {
   expect(screen.queryByRole('link', { name: /Wikipedia/ })).not.toBeInTheDocument();
 });
 
+test('does not show Bill Gurley’s profile for BL Lee', () => {
+  window.history.replaceState(null, '', '#BL%20Lee');
+  renderApp();
+
+  expect(screen.getByRole('button', { name: 'Back to messages' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /Wikipedia/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('img', { name: 'Bill Gurley' })).not.toBeInTheDocument();
+});
+
 test('a conversation button exposes the name, date, and preview', () => {
   renderApp();
   expect(screen.getByRole('button', { name: /Larry Ellison/ })).toHaveAccessibleName(
