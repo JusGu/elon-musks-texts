@@ -49,7 +49,7 @@ function linkifyMessage(content) {
 
 function MessageIn(props) {
     const { name, messages, participants, onBack, backButtonRef } = props;
-    const articleTitles = participants.map((participant) => wikipediaArticles.get(participant)).filter(Boolean);
+    const articles = participants.map((participant) => wikipediaArticles.get(participant)).filter(Boolean);
     let curDate = null;
     let group = false;
     if(participants.length > 1){
@@ -74,25 +74,29 @@ function MessageIn(props) {
                 <Text>
                     {name.length > 40 ? name.substring(0, 37) + '...' : name}
                 </Text>
-                {articleTitles.length > 0 && (
+                {articles.length > 0 && (
                     <Box className='messageHeaderWikipedia'>
-                        {group && <Text span size="sm">Wikipedia:</Text>}
-                        {articleTitles.map((title) => {
-                            const person = title.replace(/ \([^)]+\)$/, '');
-                            return (
-                                <Anchor
-                                    key={title}
-                                    size="sm"
-                                    href={'https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replaceAll(' ', '_'))}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label={(group ? person + ' on Wikipedia' : 'Wikipedia: ' + person) + ' (opens in a new tab)'}
-                                >
-                                    {group ? person : person === name ? 'Wikipedia' : 'Wikipedia: ' + person}
-                                    <IconExternalLink size={14} aria-hidden="true" />
-                                </Anchor>
-                            );
-                        })}
+                        {group && <Text size="sm">Wikipedia:</Text>}
+                        <ul role="list">
+                            {articles.map(({ title, description }) => {
+                                const person = title.replace(/ \([^)]+\)$/, '');
+                                return (
+                                    <li key={title}>
+                                        <Anchor
+                                            size="sm"
+                                            href={'https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replaceAll(' ', '_'))}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            aria-label={(group ? person + ' on Wikipedia' : 'Wikipedia: ' + person) + ' (opens in a new tab)'}
+                                        >
+                                            {group ? person : person === name ? 'Wikipedia' : 'Wikipedia: ' + person}
+                                            <IconExternalLink size={14} aria-hidden="true" />
+                                        </Anchor>
+                                        <Text span size="xs">{description}</Text>
+                                    </li>
+                                );
+                            })}
+                        </ul>
                     </Box>
                 )}
             </Box>
