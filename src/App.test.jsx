@@ -422,6 +422,9 @@ test('archived messages contain verified OCR fixes and valid timestamps', () => 
     'https://twitter.com/elonmusk/status/1507777913042571267?s=20&t=8z3h0h0JG5ntB6Zuxd6IWg'
   );
   expect(data['Michael Grimes'].messages[16].content).toBe('https://youtu.be/D0W1v0kOELA');
+  expect(data['Mathias Döpfner'].last_message).toBe(
+    '<Attachment - application/vnd.openxmlformats-officedocument.wordprocessingml.document-Twitter Interview.docx>'
+  );
 
   for (const conversation of Object.values(data)) {
     for (const message of conversation.messages) {
