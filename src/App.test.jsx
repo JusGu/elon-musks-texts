@@ -59,9 +59,20 @@ test('provides the contact’s Wikipedia article as an external link in the thre
   expect(within(link.closest('li')).getByText('American writer and blogger')).toBeInTheDocument();
 });
 
-test('links each group participant with a verified article, resolving archive aliases', () => {
+test('reveals group participant bios and links in a dismissible popover', async () => {
+  const user = userEvent.setup();
   window.history.replaceState(null, '', '#' + encodeURIComponent('Egon Durban, Martha Twitter NomGov, Bret Taylor, Parag'));
-  renderApp();
+  render(<MantineProvider env="test"><App /></MantineProvider>);
+
+  const info = screen.getByRole('button', { name: "Who's in this chat" });
+  expect(info).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('link', { name: /on Wikipedia/ })).not.toBeInTheDocument();
+
+  await user.tab();
+  expect(info).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(info).toHaveAttribute('aria-expanded', 'true');
+  expect(await screen.findByRole('dialog', { name: "Who's in this chat" })).toBeInTheDocument();
 
   const links = screen.getAllByRole('link', { name: /on Wikipedia/ });
   expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -74,6 +85,12 @@ test('links each group participant with a verified article, resolving archive al
   expect(entries[0]).toHaveTextContent('British businesswoman (born 1973); member of the House of Lords');
   expect(entries[1]).toHaveTextContent('American entrepreneur (born 1980)');
   expect(entries[2]).toHaveTextContent('Former CEO of Twitter (born 1984)');
+
+  await waitFor(() => expect(links[0]).toHaveFocus());
+  await user.keyboard('{Escape}');
+  expect(info).toHaveAttribute('aria-expanded', 'false');
+  await waitFor(() => expect(info).toHaveFocus());
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: "Who's in this chat" })).not.toBeInTheDocument());
 });
 
 test('does not link to a different person with the same name', () => {
