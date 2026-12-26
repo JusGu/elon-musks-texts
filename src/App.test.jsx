@@ -225,7 +225,7 @@ test('renders the three repaired Michael Grimes URLs and leaves the preview as t
 });
 
 test('renders the repaired Bret Taylor tweet without its damaged share query', () => {
-  const url = 'https://twitter.com/trungtohan/status/1510994320471429131';
+  const url = 'https://twitter.com/trungtphan/status/1510994320471429131';
   window.history.replaceState(null, '', '#Bret%20Taylor');
   renderApp();
 
@@ -368,14 +368,14 @@ test.each(['#Not%20a%20conversation', '#%ZZ', '#constructor'])(
   }
 );
 
-test('opens Mathias Döpfner from the list and keeps the undated message in context', async () => {
+test('opens Mathias Döpfner from the list with repaired April 6 timestamps', async () => {
   const user = userEvent.setup();
   const { container } = renderApp();
   await user.click(screen.getByRole('button', { name: /Mathias Döpfner/ }));
 
   const bubbles = [...container.querySelectorAll('.myTextLast, .otherTextLast')];
-  const undated = screen.getByText('A short call about Twitter?').closest('.otherTextLast');
-  expect(bubbles[bubbles.indexOf(undated) - 1]).toHaveTextContent('Sure');
+  const shortCall = screen.getByText('A short call about Twitter?').closest('.otherTextLast');
+  expect(bubbles[bubbles.indexOf(shortCall) - 1]).toHaveTextContent('👍');
   expect(screen.getByText('Apr 6, 2022 at 9:23 AM')).toBeInTheDocument();
   expect(container.querySelector('.textContainer')).not.toHaveTextContent('Invalid Date');
 });
@@ -408,4 +408,25 @@ test('opens the about dialog', async () => {
 
   await user.click(container.querySelector('.sideBar .iconWrapper'));
   expect(await screen.findByRole('dialog')).toHaveTextContent('Background');
+});
+
+test('archived messages contain verified OCR fixes and valid timestamps', () => {
+  expect(data['Unknown'].messages[7].content).toContain('$7B');
+  expect(data['Unknown'].messages[7].content).toContain('$1.2B');
+  expect(data['Unknown'].messages[7].content).toContain('$4.8B');
+  expect(data['Michael Grimes'].messages[12].content).toBe('Does Sam actually have $3B liquid?');
+  expect(data['Jason Calacanis'].messages[77].content).toContain('Morgan Stanley');
+  expect(data['Reid Hoffman'].messages[17].content).toContain('I took LI public');
+  expect(data['Mike Pop'].messages[3].content).toContain('better AI');
+  expect(data['Jack Dorsey'].messages[1].content).toBe(
+    'https://twitter.com/elonmusk/status/1507777913042571267?s=20&t=8z3h0h0JG5ntB6Zuxd6IWg'
+  );
+  expect(data['Michael Grimes'].messages[16].content).toBe('https://youtu.be/D0W1v0kOELA');
+
+  for (const conversation of Object.values(data)) {
+    for (const message of conversation.messages) {
+      expect(parseArchiveDate(message.date)).not.toBeNull();
+      expect(message.content || '').not.toMatch(/\bl'(?:ll|d|m| m)\b/);
+    }
+  }
 });
