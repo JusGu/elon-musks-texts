@@ -32,5 +32,6 @@ export const wikipediaArticles = new Map([
     ['Steve Davis', 'Steve Davis (executive)'],
     ['Steve Jurvetson', 'Steve Jurvetson'],
     ['Tim Urban', 'Tim Urban (author)'],
+    ['TJ', 'Talulah Riley'],
     ['Will MacAskill', 'William MacAskill'],
 ]);
