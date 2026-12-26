@@ -1,9 +1,29 @@
 import './App.css';
-import { Anchor, Text, Box, Tooltip} from '@mantine/core';
-import { IconChevronLeft, IconExternalLink, IconHeart, IconThumbUp, IconThumbDown, IconMoodCrazyHappy, IconUserExclamation} from '@tabler/icons-react';
+import { ActionIcon, Anchor, Box, Popover, Text, Tooltip } from '@mantine/core';
+import { IconChevronLeft, IconExternalLink, IconHeart, IconInfoCircle, IconThumbUp, IconThumbDown, IconMoodCrazyHappy, IconUserExclamation} from '@tabler/icons-react';
 import AvatarCustom from './avatar';
 import { formatArchiveDate, parseArchiveDate } from './archiveDate';
 import { wikipediaArticles } from './wikipediaArticles';
+
+function WikipediaEntry({ article: { title, description }, conversationName }) {
+    const person = title.replace(/ \([^)]+\)$/, '');
+    const label = conversationName ? 'Wikipedia: ' + person : person + ' on Wikipedia';
+    return (
+        <li>
+            <Anchor
+                size="sm"
+                href={'https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replaceAll(' ', '_'))}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={label + ' (opens in a new tab)'}
+            >
+                {conversationName ? person === conversationName ? 'Wikipedia' : label : person}
+                <IconExternalLink size={14} aria-hidden="true" />
+            </Anchor>
+            <Text span size="xs">{description}</Text>
+        </li>
+    );
+}
 
 function orderMessages(messages) {
     let previousTimestamp = -Infinity;
@@ -38,34 +58,35 @@ function MessageIn(props) {
                         <IconChevronLeft aria-hidden="true" />
                     </button>
                     <AvatarCustom participants={participants} />
+                    {group && articles.length > 0 && (
+                        <Popover
+                            position="bottom-end"
+                            width="min(18rem, calc(100vw - 2rem))"
+                            shadow="md"
+                            withinPortal={false}
+                            trapFocus
+                            returnFocus
+                        >
+                            <Popover.Target>
+                                <ActionIcon variant="subtle" color="gray" size={44} aria-label="Who's in this chat">
+                                    <IconInfoCircle size={20} aria-hidden="true" />
+                                </ActionIcon>
+                            </Popover.Target>
+                            <Popover.Dropdown className="messageHeaderWikipediaPopover">
+                                <ul className="wikipediaEntries" role="list">
+                                    {articles.map((article) => <WikipediaEntry key={article.title} article={article} />)}
+                                </ul>
+                            </Popover.Dropdown>
+                        </Popover>
+                    )}
                 </Box>
                 <Text>
                     {name.length > 40 ? name.substring(0, 37) + '...' : name}
                 </Text>
-                {articles.length > 0 && (
-                    <Box className='messageHeaderWikipedia'>
-                        {group && <Text size="sm">Wikipedia:</Text>}
-                        <ul role="list">
-                            {articles.map(({ title, description }) => {
-                                const person = title.replace(/ \([^)]+\)$/, '');
-                                return (
-                                    <li key={title}>
-                                        <Anchor
-                                            size="sm"
-                                            href={'https://en.wikipedia.org/wiki/' + encodeURIComponent(title.replaceAll(' ', '_'))}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            aria-label={(group ? person + ' on Wikipedia' : 'Wikipedia: ' + person) + ' (opens in a new tab)'}
-                                        >
-                                            {group ? person : person === name ? 'Wikipedia' : 'Wikipedia: ' + person}
-                                            <IconExternalLink size={14} aria-hidden="true" />
-                                        </Anchor>
-                                        <Text span size="xs">{description}</Text>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </Box>
+                {!group && articles.length > 0 && (
+                    <ul className="wikipediaEntries messageHeaderWikipedia" role="list">
+                        <WikipediaEntry article={articles[0]} conversationName={name} />
+                    </ul>
                 )}
             </Box>
             <Box className='textContainer'>
