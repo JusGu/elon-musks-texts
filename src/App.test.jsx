@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MantineProvider } from '@mantine/core';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -55,6 +55,7 @@ test('provides the contact’s Wikipedia article as an external link in the thre
   expect(link).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Tim_Urban_(author)');
   expect(link).toHaveAttribute('target', '_blank');
   expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  expect(within(link.closest('li')).getByText('American writer and blogger')).toBeInTheDocument();
 });
 
 test('links each group participant with a verified article, resolving archive aliases', () => {
@@ -67,6 +68,11 @@ test('links each group participant with a verified article, resolving archive al
     'https://en.wikipedia.org/wiki/Bret_Taylor',
     'https://en.wikipedia.org/wiki/Parag_Agrawal',
   ]);
+  const entries = screen.getAllByRole('listitem');
+  expect(entries).toHaveLength(3);
+  expect(entries[0]).toHaveTextContent('British businesswoman (born 1973); member of the House of Lords');
+  expect(entries[1]).toHaveTextContent('American entrepreneur (born 1980)');
+  expect(entries[2]).toHaveTextContent('Former CEO of Twitter (born 1984)');
 });
 
 test('does not link to a different person with the same name', () => {
