@@ -2,6 +2,7 @@ import './App.css';
 import { Avatar, Tooltip } from '@mantine/core';
 
 export const contactPhotos = {
+    "Adeo Ressi": "adeo-ressi.webp",
     "Alex Stillings": "alex-stillings.webp",
     "Antonio Gracias": "antonio-gracias.webp",
     "Bill Gurley": "bill-gurley.webp",
@@ -29,6 +30,7 @@ export const contactPhotos = {
     "Larry Ellison": "larry-ellison.webp",
     "Marc Benioff": "marc-benioff.webp",
     "Marc Merrill (Riot)": "marc-merrill-riot.webp",
+    "Martha Twitter NomGov": "martha-lane-fox.webp",
     "Mathias Dopfner": "mathias-dopfner.webp",
     "Michael Grimes": "michael-grimes.webp",
     "Michael Kives": "michael-kives.webp",
@@ -41,6 +43,7 @@ export const contactPhotos = {
     "Steve Davis": "steve-davis.webp",
     "Steve Jurvetson": "steve-jurvetson.webp",
     "Tim Urban": "tim-urban.webp",
+    "TJ": "talulah-riley.webp",
     "Viv Hantusch": "viv-hantusch.webp",
     "Will MacAskill": "will-macaskill.webp",
 };

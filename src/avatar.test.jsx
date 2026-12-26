@@ -12,18 +12,21 @@ const renderAvatars = (participants) => render(<AvatarCustom participants={parti
 test('maps every contact photo to an existing WebP file', () => {
   const filenames = Object.values(contactPhotos);
 
-  expect(filenames).toHaveLength(41);
+  expect(filenames).toHaveLength(44);
   expect(filenames.every((filename) => filename.endsWith('.webp'))).toBe(true);
   expect(filenames.sort()).toEqual(readdirSync(resolve('public/pfps')).sort());
 });
 
 test.each([
+  ['Adeo Ressi', 'Adeo Ressi', 'adeo-ressi.webp'],
   ['James Gorman', 'James Gorman', 'james-gorman.webp'],
+  ['Martha Twitter NomGov', 'Martha Twitter NomGov', 'martha-lane-fox.webp'],
   ['Satya', 'Satya Nadella', 'satya-nadella.webp'],
   ['Sam BF', 'Sam Bankman-Fried', 'sam-bankman-fried.webp'],
   ['Parag', 'Parag Agrawal', 'parag-agrawal.webp'],
   ['BL Lee', 'Bill Gurley', 'bill-gurley.webp'],
   ['Mathias Döpfner', 'Mathias Dopfner', 'mathias-dopfner.webp'],
+  ['TJ', 'TJ', 'talulah-riley.webp'],
 ])('loads the photo for %s lazily at avatar size', (participant, name, filename) => {
   renderAvatars([participant]);
 
@@ -36,13 +39,10 @@ test.each([
 });
 
 test.each([
-  ['Adeo Ressi', 'AR'],
   ['James Musk', 'JM'],
   ['Kyle', 'KY'],
   ['Maddie', 'MA'],
-  ['Martha Twitter NomGov', 'MT'],
   ['Mike Pop', 'MP'],
-  ['TJ', 'TJ'],
   ['Unknown', 'UN'],
 ])('renders initials without an image source for %s', (participant, initials) => {
   const { container } = renderAvatars([participant]);
