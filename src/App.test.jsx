@@ -87,6 +87,14 @@ test('does not show Bill Gurley’s profile for BL Lee', () => {
   expect(screen.queryByRole('img', { name: 'Bill Gurley' })).not.toBeInTheDocument();
 });
 
+test('links TJ to Talulah Riley’s Wikipedia article', () => {
+  window.history.replaceState(null, '', '#TJ');
+  renderApp();
+
+  expect(screen.getByRole('link', { name: 'Wikipedia: Talulah Riley (opens in a new tab)' }))
+    .toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Talulah_Riley');
+});
+
 test('a conversation button exposes the name, date, and preview', () => {
   renderApp();
   expect(screen.getByRole('button', { name: /Larry Ellison/ })).toHaveAccessibleName(
