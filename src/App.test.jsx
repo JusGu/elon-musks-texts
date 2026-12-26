@@ -46,6 +46,38 @@ test('opens a conversation and returns to the full list', async () => {
   expect(rows(container)).toHaveLength(Object.keys(data).length);
 });
 
+test('provides the contact’s Wikipedia article as an external link in the thread', async () => {
+  const user = userEvent.setup();
+  renderApp();
+  expect(screen.queryByRole('link', { name: /Wikipedia/ })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: /Tim Urban/ }));
+  const link = screen.getByRole('link', { name: 'Wikipedia: Tim Urban (opens in a new tab)' });
+  expect(link).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Tim_Urban_(author)');
+  expect(link).toHaveAttribute('target', '_blank');
+  expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+});
+
+test('links each group participant with a verified article, resolving archive aliases', () => {
+  window.history.replaceState(null, '', '#' + encodeURIComponent('Egon Durban, Martha Twitter NomGov, Bret Taylor, Parag'));
+  renderApp();
+
+  const links = screen.getAllByRole('link', { name: /on Wikipedia/ });
+  expect(links.map((link) => link.getAttribute('href'))).toEqual([
+    'https://en.wikipedia.org/wiki/Martha_Lane_Fox',
+    'https://en.wikipedia.org/wiki/Bret_Taylor',
+    'https://en.wikipedia.org/wiki/Parag_Agrawal',
+  ]);
+});
+
+test('does not link to a different person with the same name', () => {
+  window.history.replaceState(null, '', '#Brian%20Kingston');
+  renderApp();
+
+  expect(screen.getByRole('button', { name: 'Back to messages' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /Wikipedia/ })).not.toBeInTheDocument();
+});
+
 test('a conversation button exposes the name, date, and preview', () => {
   renderApp();
   expect(screen.getByRole('button', { name: /Larry Ellison/ })).toHaveAccessibleName(
