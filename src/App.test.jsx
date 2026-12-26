@@ -48,15 +48,18 @@ test('opens a conversation and returns to the full list', async () => {
 
 test('provides the contact’s Wikipedia article as an external link in the thread', async () => {
   const user = userEvent.setup();
-  renderApp();
+  render(<MantineProvider env="test"><App /></MantineProvider>);
   expect(screen.queryByRole('link', { name: /Wikipedia/ })).not.toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: /Tim Urban/ }));
-  const link = screen.getByRole('link', { name: 'Wikipedia: Tim Urban (opens in a new tab)' });
+  expect(screen.queryByRole('link', { name: /Wikipedia/ })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: "Who's in this chat" }));
+  const dialog = await screen.findByRole('dialog', { name: "Who's in this chat" });
+  const link = within(dialog).getByRole('link', { name: 'Tim Urban on Wikipedia (opens in a new tab)' });
   expect(link).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Tim_Urban_(author)');
   expect(link).toHaveAttribute('target', '_blank');
   expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-  expect(within(link.closest('li')).getByText('American writer and blogger')).toBeInTheDocument();
+  expect(within(link.closest('li')).getByText('Co-founder and writer of the blog Wait But Why')).toBeInTheDocument();
 });
 
 test('reveals group participant bios and links in a dismissible popover', async () => {
@@ -82,9 +85,9 @@ test('reveals group participant bios and links in a dismissible popover', async 
   ]);
   const entries = screen.getAllByRole('listitem');
   expect(entries).toHaveLength(3);
-  expect(entries[0]).toHaveTextContent('British businesswoman (born 1973); member of the House of Lords');
-  expect(entries[1]).toHaveTextContent('American entrepreneur (born 1980)');
-  expect(entries[2]).toHaveTextContent('Former CEO of Twitter (born 1984)');
+  expect(entries[0]).toHaveTextContent('Co-founder of Lastminute.com and former Twitter board member');
+  expect(entries[1]).toHaveTextContent('Twitter board chair during the acquisition and former co-CEO of Salesforce');
+  expect(entries[2]).toHaveTextContent('CEO of Twitter when Musk acquired it');
 
   await waitFor(() => expect(links[0]).toHaveFocus());
   await user.keyboard('{Escape}');
@@ -93,28 +96,52 @@ test('reveals group participant bios and links in a dismissible popover', async 
   await waitFor(() => expect(screen.queryByRole('dialog', { name: "Who's in this chat" })).not.toBeInTheDocument());
 });
 
-test('does not link to a different person with the same name', () => {
-  window.history.replaceState(null, '', '#Brian%20Kingston');
+test('identifies Satya Nadella as CEO of Microsoft', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '#' + encodeURIComponent('Satya, Reid Hoffman'));
   renderApp();
 
-  expect(screen.getByRole('button', { name: 'Back to messages' })).toBeInTheDocument();
-  expect(screen.queryByRole('link', { name: /Wikipedia/ })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: "Who's in this chat" }));
+  const link = await screen.findByRole('link', { name: 'Satya Nadella on Wikipedia (opens in a new tab)' });
+  expect(within(link.closest('li')).getByText('CEO of Microsoft')).toBeInTheDocument();
 });
 
-test('does not show Bill Gurley’s profile for BL Lee', () => {
+test('does not link to a different person with the same name', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '#Brian%20Kingston');
+  render(<MantineProvider env="test"><App /></MantineProvider>);
+
+  expect(screen.getByRole('button', { name: 'Back to messages' })).toBeInTheDocument();
+  const info = screen.getByRole('button', { name: "Who's in this chat" });
+  await user.click(info);
+  const dialog = await screen.findByRole('dialog', { name: "Who's in this chat" });
+  const emptyMessage = within(dialog).getByText('No contact bios available for this chat.');
+  expect(screen.queryByRole('link', { name: /Wikipedia/ })).not.toBeInTheDocument();
+  await waitFor(() => expect(emptyMessage).toHaveFocus());
+  await user.keyboard('{Escape}');
+  expect(info).toHaveAttribute('aria-expanded', 'false');
+  await waitFor(() => expect(info).toHaveFocus());
+});
+
+test('does not show Bill Gurley’s profile for BL Lee', async () => {
+  const user = userEvent.setup();
   window.history.replaceState(null, '', '#BL%20Lee');
   renderApp();
 
   expect(screen.getByRole('button', { name: 'Back to messages' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: "Who's in this chat" }));
+  expect(await screen.findByRole('dialog', { name: "Who's in this chat" })).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /Wikipedia/ })).not.toBeInTheDocument();
   expect(screen.queryByRole('img', { name: 'Bill Gurley' })).not.toBeInTheDocument();
 });
 
-test('links TJ to Talulah Riley’s Wikipedia article', () => {
+test('links TJ to Talulah Riley’s Wikipedia article', async () => {
+  const user = userEvent.setup();
   window.history.replaceState(null, '', '#TJ');
   renderApp();
 
-  expect(screen.getByRole('link', { name: 'Wikipedia: Talulah Riley (opens in a new tab)' }))
+  await user.click(screen.getByRole('button', { name: "Who's in this chat" }));
+  expect(await screen.findByRole('link', { name: 'Talulah Riley on Wikipedia (opens in a new tab)' }))
     .toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Talulah_Riley');
 });
 
@@ -358,6 +385,7 @@ test.each(Object.entries(data))('%s opens with every archived message', (name, c
   const { container } = renderApp();
 
   expect(screen.getByRole('button', { name: 'Back to messages' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: "Who's in this chat" })).toBeInTheDocument();
   expect(container.querySelectorAll('.myTextLast, .otherTextLast')).toHaveLength(conversation.messages.length);
 });
 

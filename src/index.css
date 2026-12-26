@@ -192,28 +192,6 @@ code {
   min-height: 24px;
 }
 
-.messageHeaderWikipedia{
-  margin-top: 0.25rem;
-}
-
-.messageHeaderWikipedia li{
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.messageHeaderWikipedia a{
-  flex: none;
-}
-
-.messageHeaderWikipedia li > span{
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .messageHeaderWikipediaPopover{
   max-height: 50dvh;
   overflow: auto;
