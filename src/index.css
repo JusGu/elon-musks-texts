@@ -387,18 +387,43 @@ code {
     display: inline;
   }
   .messages{
-    width: 100vw;
+    width: 100%;
     margin: 0px;
     min-height: 100vh;
     min-height: 100dvh;
-    height: 100vh;
-    height: 100dvh;
+    height: auto;
+    max-height: none;
+    overflow: visible;
     border: none;
     border-radius: 0px;
   }
   .conversationList{
+    position: relative;
+    overflow: visible;
     padding-left: 0;
     padding-right: 0;
+  }
+  .conversationThread{
+    position: fixed;
+  }
+  /* keeps the list from showing below the thread, behind browser toolbars */
+  .messages[data-thread-open] .conversationList{
+    visibility: hidden;
+  }
+  html:has(.messages[data-thread-open]){
+    overflow: hidden;
+  }
+  .textContainer{
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 850px) and (prefers-reduced-motion: no-preference) {
+  .messages[data-thread-open] .conversationList{
+    transition:
+      transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 220ms cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0s 220ms;
   }
 }
 
